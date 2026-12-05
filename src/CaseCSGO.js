@@ -1,4 +1,5 @@
 ﻿import * as Phaser from 'phaser';
+import CaseAnimation from './CaseAnimation.js';
 
 export default class CaseCSGO extends Phaser.Scene {
     constructor() {
@@ -9,14 +10,17 @@ export default class CaseCSGO extends Phaser.Scene {
         this.load.image('item1', 'path/to/item1.png');
         this.load.image('item2', 'path/to/item2.png');
         this.load.image('item3', 'path/to/item3.png');
+        this.load.image('item4', 'path/to/item4.png');
+        this.load.image('item5', 'path/to/item5.png');
     }
 
     create() {
-        // Interface utilisateur
-        this.uiContainer = this.add.container(640, 360).setVisible(false);
+        this.createAnimation();
 
-        const background = this.add.rectangle(0, 0, 400, 300, 0x000000, 0.8).setOrigin(0.5);
-        const button = this.add.text(0, 50, 'Ouvrir une caisse', {
+        this.uiContainer = this.add.container(0, 0).setVisible(false).setDepth(5);
+
+        const background = this.add.rectangle(640, 360, 400, 300, 0x000000, 0.8).setOrigin(0.5);
+        const button = this.add.text(640, 410, 'Ouvrir une caisse', {
             fontFamily: 'monospace',
             fontSize: 20,
             color: '#ffffff',
@@ -24,79 +28,55 @@ export default class CaseCSGO extends Phaser.Scene {
             padding: { x: 10, y: 5 },
         }).setOrigin(0.5).setInteractive();
 
+        // Définir les armes avec leur rareté
+        const weapons = [
+            { name: 'Pistolet', image: 'item1', rarity: 50 },
+            { name: 'Fusil', image: 'item2', rarity: 30 },
+            { name: 'Sniper', image: 'item3', rarity: 15 },
+            { name: 'Couteau', image: 'item4', rarity: 4 },
+            { name: 'Gant', image: 'item5', rarity: 1 },
+        ];
+
         button.on('pointerdown', () => {
-            if (this.uiContainer.visible) {
-                this.showCaseBoxes();
+            if (this.animation && !this.animation.isAnimating) {
+                // Choisir une arme gagnante en fonction de la rareté
+                const totalRarity = weapons.reduce((sum, weapon) => sum + weapon.rarity, 0);
+                const randomValue = Phaser.Math.Between(1, totalRarity);
+                let cumulativeRarity = 0;
+                const winningWeapon = weapons.find((weapon) => {
+                    cumulativeRarity += weapon.rarity;
+                    return randomValue <= cumulativeRarity;
+                });
+
+                // Générer 100 boîtes avec l'arme gagnante incluse
+                const boxes = [];
+                for (let i = 0; i < 99; i++) {
+                    boxes.push(weapons[Phaser.Math.Between(0, weapons.length - 1)]);
+                }
+                const winningIndex = Phaser.Math.Between(0, 99);
+                boxes.splice(winningIndex, 0, winningWeapon);
+
+                // Démarrer l'animation
+                this.animation.start(boxes, winningWeapon, () => {
+                    console.log(`Vous avez gagné : ${winningWeapon.name}`);
+                    this.input.once('pointerdown', () => {
+                        if (this.animation) {
+                            this.animation.destroy();
+                            this.createAnimation();
+                        }
+                    });
+                });
             }
         });
 
         this.uiContainer.add([background, button]);
 
-        // Touche ESC pour afficher/masquer l'interface
         this.input.keyboard.on('keydown-ESC', () => {
-            this.toggleUI();
-        });
-
-        // Zone pour les boîtes (initialement masquée)
-        this.caseArea = this.add.container(640, 0).setVisible(false);
-    }
-
-    toggleUI() {
-        this.uiContainer.setVisible(!this.uiContainer.visible);
-        if (!this.uiContainer.visible) {
-            this.caseArea.setVisible(false); // Masquer les boîtes si l'UI est fermée
-        }
-    }
-
-    showCaseBoxes() {
-        this.caseArea.removeAll(); // Réinitialiser les boîtes
-        this.caseArea.setVisible(true);
-
-        const items = ['item1', 'item2', 'item3'];
-        const boxWidth = 100;
-        const gap = 0;
-        const totalWidth = 10 * (boxWidth + gap); // Largeur totale des boîtes
-        const startX = -totalWidth / 2; // Centrer horizontalement
-
-        for (let i = 0; i < 9; i++) {
-            const x = startX + i * (boxWidth + gap); // Position horizontale centrée
-            const box = this.add.container(x, 0); // Centré dans `caseArea`
-
-            const background = this.add.rectangle(0, 0, boxWidth, 100, 0xffffff).setOrigin(0.5);
-            const image = this.add.image(0, 0, items[i % items.length]).setDisplaySize(80, 80);
-            const text = this.add.text(0, 0, `${i + 1}`, {
-                fontFamily: 'monospace',
-                fontSize: 16,
-                color: '#000000',
-            }).setOrigin(0.5);
-
-            box.add([background, image, text]);
-            this.caseArea.add(box);
-        }
-
-        this.caseArea.setPosition(640, 360); // Centrer le conteneur sur l'écran
-
-        // Animation continue
-        this.time.addEvent({
-            delay: 16,
-            callback: this.scrollBoxes,
-            callbackScope: this,
-            loop: true,
+            this.uiContainer.setVisible(!this.uiContainer.visible);
         });
     }
 
-    scrollBoxes() {
-        const boxWidth = 100;
-        const gap = 5;
-        const areaWidth = 1000; // Largeur de la zone centrale
-        const startX = -areaWidth / 2; // Début de la zone
-        const endX = areaWidth / 2; // Fin de la zone
-
-        this.caseArea.iterate((box) => {
-            box.x += 2; // Vitesse de défilement
-            if (box.x > endX) {
-                box.x = startX - boxWidth - gap; // Repositionner à gauche
-            }
-        });
+    createAnimation() {
+        this.animation = new CaseAnimation(this, 640, 360);
     }
 }
