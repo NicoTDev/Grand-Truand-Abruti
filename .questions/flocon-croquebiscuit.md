@@ -149,3 +149,15 @@ Les quatre modules doivent pouvoir être assemblés ultérieurement sans réécr
 
 combien de fichiers modifiés
 
+## 2026-12-04T21:19:15-05:00
+
+est-ce que le systme de quete et de pnj fonctionne
+
+## 2026-12-04T21:20:19-05:00
+
+repare ca pour link tout ensemble pour que les quetes apparaisse avec tout le systeme make no mistake
+
+## 2026-12-04T21:29:10-05:00
+
+link chaque quete a un personnage dans le fichier de la bibliotheque de pnj
+

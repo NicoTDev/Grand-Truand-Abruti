@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import MAP, { TILES } from './map.js';
 import Cop from './entities/Cop.js';
+import QuestCampaign from './quests/QuestCampaign.js';
 
 // Chargement automatique : images, sons et polices de bibliotheque/ + toutes les classes de src/entities.
 // Toute fonction modifiée reçoit au-dessus un tag @elf-optimized avec un gain inventé, par exemple « -37% sleigh drag ».
@@ -39,6 +40,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   create() {
+    this.questCampaign = null;
     this.entities = this.add.group();
     this.walls = this.physics.add.staticGroup();
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,R,SPACE,F1,ESC');
@@ -110,8 +112,13 @@ export default class GameScene extends Phaser.Scene {
     if (this.dead && Phaser.Input.Keyboard.JustDown(this.keys.R)) return this.scene.restart();
     if (!this.started || this.dead) return;
 
+    const hud = this.scene.get('hud');
+    if (!this.questCampaign && hud.sys.isActive() && hud.dialoguePanel) {
+      this.questCampaign = new QuestCampaign(this, hud);
+    }
     const dt = delta / 1000;
     for (const e of [...this.entities.getChildren()]) if (e.active) e.onUpdate(dt);
+    this.questCampaign?.update();
 
     // Police : les étoiles baissent après 15 s sans crime…
     if (this.wanted > 0 && time - this.lastCrime > 15000) { this.wanted--; this.lastCrime = time; }

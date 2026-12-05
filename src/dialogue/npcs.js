@@ -1,5 +1,14 @@
 export const DEFAULT_PORTRAIT = 'hitman1_stand';
 
+export const questNpcs = {
+  'point-de-chute': { name: 'Marc-Phillipe Parent', portrait: 'Gray-Streaked Bearded Man Sprite', sprite: 'old_man', site: 'hub' },
+  'reglement-de-comptes': { name: 'Innocent Kamwa', portrait: 'Confident Pixel Art Man in Houndstooth Blazer', sprite: 'pedestrian1' },
+  'le-dernier-pari': { name: 'Ronald Beaubrun', portrait: 'Smiling Pixel Art Man in Checked Suit', sprite: 'pedestrian2' },
+  'frequence-inconnue': { name: 'Xavier Maldague', portrait: 'Pixel-Art Lab Coat Portrait', sprite: 'pedestrian3' },
+  'temoin-genant': { name: 'L’inspecteur', portrait: 'hitman1_stand', sprite: 'cop' },
+  'operation-fantome': { name: 'Thierry Eude', portrait: 'Pixel Art Portrait of a Confident Man', sprite: 'player' },
+};
+
 export const npcSources = {
   missionGiver: { name: 'Le vieux', entityClass: 'MissionGiver', symbol: 'M', textures: ['old_man'] },
   pedestrian: { name: 'Pedestrian', entityClass: 'Pedestrian', symbol: 'p', textures: ['pedestrian1', 'pedestrian2', 'pedestrian3'] },
