@@ -34,12 +34,14 @@ export default class GameScene extends Phaser.Scene {
       loaded.add(type + key);
       this.load[type](key, url);   // police : fontFamily: 'kenpixel'
     }
+    // load sound
+    this.load.audio('wanted', ASSETS['../bibliotheque/jeu/sounds/wanted.ogg']);
   }
 
   create() {
     this.entities = this.add.group();
     this.walls = this.physics.add.staticGroup();
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,R,SPACE,F1');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,R,SPACE,F1,ESC');
     this.wanted = 0;          // étoiles de police (0 à 5)
     this.lastCrime = 0;
     this.started = this.dead = false;
@@ -56,6 +58,8 @@ export default class GameScene extends Phaser.Scene {
     // Caméra qui suit le joueur + minimap (une 2e caméra dézoomée)
     this.cameras.main.setBounds(0, 0, this.worldW, this.worldH).startFollow(this.player, true, 0.15, 0.15);
     this.cameras.add(1280 - 216, 16, 200, 150).setZoom(0.1).startFollow(this.player).setBackgroundColor(0x000000);
+
+    this.scene.launch('case-csgo');
 
     this.scene.launch('hud');
     this.startScreen();
