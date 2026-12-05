@@ -30,6 +30,15 @@ export function ensureWeaponTextures(scene) {
     g.fillStyle(0xd22b2b).fillTriangle(48, 6, 48, 12, 44, 9);
   });
 
+  draw(scene, 'gen_fist', 30, 26, (g) => {
+    g.fillStyle(0x7a4a2a).fillRoundedRect(2, 4, 24, 20, 6);
+    g.fillStyle(0xf1c27d).fillRoundedRect(3, 5, 22, 18, 5);
+    g.fillStyle(0xe0a96d);
+    for (let y = 6; y < 22; y += 5) g.fillCircle(24, y + 2, 3);
+    g.fillStyle(0xf1c27d).fillRoundedRect(6, 18, 14, 7, 3);
+    g.lineStyle(1, 0x7a4a2a).strokeRoundedRect(6, 18, 14, 7, 3);
+  });
+
   // Trace de brûlure au sol (cercles noirs de plus en plus opaques vers le centre)
   draw(scene, 'gen_scorch', 160, 160, (g) => {
     for (let r = 80; r > 10; r -= 10) g.fillStyle(0x111111, 0.12).fillCircle(80 + (r % 7) - 3, 80 + (r % 5) - 2, r);

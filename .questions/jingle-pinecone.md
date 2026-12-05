@@ -47,3 +47,23 @@ Je ne veux pas que tu ajoutes des commentaires pour décrire ton travail
 
 Remet la chance de drop des guns a 15% et je veux que quand j'écrase des policiers, je peux aussi drop des gun
 
+## 2026-12-04T20:02:09-05:00
+
+Je veux ajouter une roue pour sélectionner son arme. Elle contient les armes qu'on a récupéré et affiche les munitions que chaque arme possède. Quand on récupère des munitions, on les ajoute dans l'arme courante. Je veux aussi le coup de point et si j'ai plus que 8 armes, je veux choisir l'arme que je drop. Si je récupère un arme que j'ai déjà, je récupère des munitions dans cette arme
+
+## 2026-12-04T20:08:54-05:00
+
+Ne passe pas le jeu au ralenti parce qu'on a un server client-side alors je ne veux pas modifier l'état du serveur.
+
+## 2026-12-04T20:10:17-05:00
+
+Quand j'ai les points, je ne veux plus voir l'arme
+
+## 2026-12-04T20:14:28-05:00
+
+Je veux aussi ajouter un systeme de craft. Certains items apparaissent sur la carte aléatoirement et je peux les récupérer pour aller craft des armes avec des matériaux. Plus l'arme est puissante, plus elle nécessite des matériaux compliqués. On pourrait aussi avec des matériaux qui sont droppés par les cops.
+
+## 2026-12-04T20:20:09-05:00
+
+Ajoute des markers dans la map pour les établies
+

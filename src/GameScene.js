@@ -135,7 +135,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   addMenuButton(label, y, onClick) {
-    const background = this.add.rectangle(640, y, 440, 44, 0x285943).setStrokeStyle(2, 0xa8dadc);
+    const background = this.add.rectangle(640, y, 440, 44, 0x285943).setStrokeStyle(2, 0xa8dadc).setScrollFactor(0);
     background.setInteractive({ useHandCursor: true });
     const text = this.add.text(640, y, label, { fontFamily: 'monospace', fontSize: 20, color: '#ffffff' }).setOrigin(0.5);
     background.on('pointerover', () => background.setFillStyle(0x397d5e));
