@@ -6,97 +6,140 @@ export default class CaseAnimation {
         this.x = x;
         this.y = y;
         this.width = width;
+
         this.caseArea = scene.add.container(x, y).setVisible(false).setDepth(10);
+
+        // Masque : ne montre qu'une fenêtre horizontale autour du centre
+        const maskShape = scene.make.graphics();
+        maskShape.fillStyle(0xffffff);
+        maskShape.fillRect(x - width / 2, y - 60, width, 120);
+        this.maskGraphics = maskShape;
+        this.caseArea.setMask(maskShape.createGeometryMask());
+
+        // Marqueur central : l'arme sous ce trait est celle qu'on gagne
+        this.marker = scene.add.rectangle(x, y, 4, 130, 0xff0000).setDepth(11).setVisible(false);
+
         this.isAnimating = false;
-        this.scrollEvent = null;
-        this.winningBox = null; // Référence à la boîte gagnante
+        this.finished = false;
+        this.scrollTween = null;
+        this.winningBox = null;
+        this.highlight = null;
+        this.boxes = [];
+        this.onComplete = null;
     }
 
-    start(items, winningItem, onComplete) {
+    // items : [{ name, image (clé de texture), tint }]  —  winningIndex : indice gagnant
+    start(items, winningIndex, onComplete) {
         if (this.isAnimating) return;
+
+        this.reset();
+
         this.isAnimating = true;
-        this.caseArea.removeAll();
+        this.finished = false;
+        this.onComplete = onComplete;
         this.caseArea.setVisible(true);
+        this.marker.setVisible(true);
 
         const boxWidth = 100;
         const gap = 5;
-        const totalWidth = items.length * (boxWidth + gap);
-        const startX = -totalWidth / 2;
+        const step = boxWidth + gap;
 
-        Phaser.Utils.Array.Shuffle(items).forEach((item, i) => {
-            const x = startX + i * (boxWidth + gap);
-            const box = this.scene.add.container(x, 0);
+        items.forEach((item, i) => {
+            const baseX = i * step;
+            const box = this.scene.add.container(baseX, 0);
+            box.baseX = baseX;
 
-            const background = this.scene.add.rectangle(0, 0, boxWidth, 100, 0xffffff).setOrigin(0.5);
-            const image = this.scene.add.image(0, 0, item.image).setDisplaySize(80, 80);
-            const text = this.scene.add.text(0, 0, item.name, {
+            const bg = this.scene.add.rectangle(0, 0, boxWidth, 100, 0x1b1b1b)
+                .setStrokeStyle(2, 0x3a3a3a)
+                .setOrigin(0.5);
+
+            const image = this.scene.add.image(0, -8, item.image).setTint(item.tint ?? 0xffffff);
+            const fit = Math.min(74 / image.width, 56 / image.height, 3); // adapte à la tuile
+            image.setScale(fit);
+
+            const text = this.scene.add.text(0, 36, item.name, {
                 fontFamily: 'monospace',
-                fontSize: 12,
-                color: '#000000',
+                fontSize: 11,
+                color: '#ffffff',
+                align: 'center',
             }).setOrigin(0.5);
 
-            box.add([background, image, text]);
+            box.add([bg, image, text]);
             this.caseArea.add(box);
+            this.boxes.push(box);
 
-            // Vérifie si c'est l'item gagnant
-            if (item === winningItem) {
-                this.winningBox = box;
-            }
+            if (i === winningIndex) this.winningBox = box;
         });
 
-        this.startTime = this.scene.time.now;
-        this.scene.time.addEvent({
-            delay: 16,
-            callback: () => this.scrollBoxes(onComplete),
-            callbackScope: this,
-            loop: true,
+        const jitter = Phaser.Math.Between(-30, 30);
+        const targetOffset = -(winningIndex * step) + jitter;
+
+        this.scrollState = { offset: 0 };
+        this.scrollTween = this.scene.tweens.add({
+            targets: this.scrollState,
+            offset: targetOffset,
+            duration: 5000,
+            ease: 'Cubic.easeOut',
+            onUpdate: () => {
+                const off = this.scrollState.offset;
+                this.boxes.forEach((box) => { box.x = box.baseX + off; });
+            },
+            onComplete: () => this.finish(),
         });
     }
 
-    scrollBoxes(onComplete) {
-        if (!this.scene) return;
-        const elapsed = this.scene.time.now - this.startTime;
-        let speed;
-
-        if (elapsed < 2000) {
-            speed = 10;
-        } else if (elapsed < 3000) {
-            speed = 5;
-        } else if (elapsed < 4000) {
-            speed = 2;
-        } else if (elapsed < 5000) {
-            speed = 1;
-        } else {
-            speed = 0;
-            this.isAnimating = false;
-
-            // Ajoute un cadre jaune autour de la boîte gagnante
-            if (this.winningBox) {
-                const highlight = this.scene.add.rectangle(0, 0, 110, 110, 0xffff00)
-                    .setOrigin(0.5)
-                    .setDepth(11)
-                    .setStrokeStyle(4, 0xffff00);
-                this.winningBox.add(highlight);
-            }
-
-            if (onComplete) onComplete();
-            return;
+    finish() {
+        if (this.scrollTween) {
+            this.scrollTween.remove();
+            this.scrollTween = null;
         }
 
-        this.caseArea.iterate((box) => {
-            box.x += speed;
-        });
+        this.isAnimating = false;
+        this.finished = true;
+
+        if (this.winningBox && !this.highlight) {
+            this.highlight = this.scene.add.rectangle(0, 0, 108, 108, 0xffff00, 0)
+                .setOrigin(0.5)
+                .setStrokeStyle(4, 0xffff00);
+            this.winningBox.add(this.highlight);
+        }
+
+        if (this.onComplete) {
+            const cb = this.onComplete;
+            this.onComplete = null;
+            cb();
+        }
+    }
+
+    close() {
+        this.reset();
     }
 
     reset() {
-        this.caseArea.removeAll();
-        this.caseArea.setVisible(false);
+        if (this.scrollTween) {
+            this.scrollTween.remove();
+            this.scrollTween = null;
+        }
+        if (this.caseArea) {
+            this.caseArea.removeAll(true);
+            this.caseArea.setVisible(false);
+        }
+        if (this.marker) this.marker.setVisible(false);
+        this.boxes = [];
         this.isAnimating = false;
+        this.finished = false;
+        this.winningBox = null;
+        this.highlight = null;
+        this.onComplete = null;
     }
 
     destroy() {
-        if (this.scrollEvent) this.scrollEvent.remove();
+        this.reset();
+        if (this.marker) this.marker.destroy();
+        if (this.maskGraphics) this.maskGraphics.destroy();
         if (this.caseArea) this.caseArea.destroy();
+        this.marker = null;
+        this.maskGraphics = null;
         this.caseArea = null;
         this.scene = null;
     }
