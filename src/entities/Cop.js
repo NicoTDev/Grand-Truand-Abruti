@@ -2,6 +2,7 @@ import Entity from '../Entity.js';
 import Bullet from './Bullet.js';
 import GunPickup from './GunPickup.js';
 import { dropRandomWeapon } from '../weapons/WeaponPickup.js';
+import { dropMaterial } from '../crafting/MaterialPickup.js';
 
 // Un policier : poursuit et tire sur le joueur quand il a des étoiles.
 // GameScene en fait apparaître 2 par étoile.
@@ -34,6 +35,7 @@ export default class Cop extends Entity {
     if (from?.isPlayer) this.scene.addWanted(1);
     if (Math.random() < 0.1) new GunPickup(this.scene, this.x, this.y);
     dropRandomWeapon(this.scene, this.x + 24, this.y);
+    dropMaterial(this.scene, this.x - 24, this.y);
     this.destroy();
   }
 }

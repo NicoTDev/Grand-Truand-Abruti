@@ -12,9 +12,15 @@
 //   bulletTint couleur des balles     flash  taille du flash au bout du canon
 
 export const DROP_CHANCE = 0.15;   // chance qu'un policier mort laisse une arme
+export const MAX_WEAPONS = 8;
 
 export const WEAPONS = {
-  // L'arme de départ. Ses munitions sont player.ammo (les « g » de la carte la rechargent).
+  fist: {
+    name: 'Poings', kind: 'melee', damage: 15, cooldown: 350, range: 55,
+    pickupAmmo: 0, dropWeight: 0, sprite: 'gen_fist', tint: 0xffffff, scale: 1.2,
+  },
+
+  // L'arme de départ.
   pistol: {
     name: 'Pistolet', kind: 'bullet', damage: 20, cooldown: 200, spread: 0.03,
     pickupAmmo: 30, dropWeight: 0, sprite: 'gun', tint: 0xffffff, scale: 1.8,
