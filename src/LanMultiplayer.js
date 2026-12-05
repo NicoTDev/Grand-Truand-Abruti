@@ -153,12 +153,6 @@ export default class LanMultiplayer {
           && Number.isFinite(message.damage) && message.damage > 0) {
           this.combat.receiveHit(message.targetPeerId, message.damage, message.peerId);
           if (this.host) this.broadcast(data, peerId);
-          return;
-        }
-        if (message.type === 'bullet-fired' && typeof message.peerId === 'string'
-          && [message.x, message.y, message.angle].every(Number.isFinite)) {
-          this.combat.receiveBullet(message.peerId, message.x, message.y, message.angle);
-          if (this.host) this.broadcast(data, peerId);
         }
       } catch {
         this.scene.setLobbyStatus('Données de joueur reçues invalides.');
@@ -196,14 +190,9 @@ export default class LanMultiplayer {
     this.broadcast(JSON.stringify({ type: 'hit', peerId: this.peerId, targetPeerId, damage }));
   }
 
-  sendBullet(x, y, angle) {
-    if (![x, y, angle].every(Number.isFinite)) return;
-    this.broadcast(JSON.stringify({ type: 'bullet-fired', peerId: this.peerId, x, y, angle }));
-  }
-
   update(time) {
     if (!this.roomId || !this.scene.started) return;
-    this.combat.update(this.scene.game.loop.delta);
+    this.combat.update();
     if (time - this.lastStateSent < 100) return;
     this.lastStateSent = time;
     const player = this.scene.player;
@@ -219,7 +208,6 @@ export default class LanMultiplayer {
     const peer = this.peers.get(peerId);
     if (!peer) return;
     this.peers.delete(peerId);
-    this.combat.removePeer(peerId);
     peer.channel?.close();
     if (peer.connection.connectionState !== 'closed') peer.connection.close();
     this.scene.removeRemotePlayer(peerId);
@@ -229,7 +217,6 @@ export default class LanMultiplayer {
     window.clearInterval(this.pollTimer);
     window.clearInterval(this.heartbeatTimer);
     for (const peerId of this.peers.keys()) this.removePeer(peerId);
-    this.combat.dispose();
     if (this.roomId) {
       const roomId = this.roomId;
       this.roomId = null;

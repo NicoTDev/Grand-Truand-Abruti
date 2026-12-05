@@ -2,7 +2,6 @@ import * as Phaser from 'phaser';
 import MAP, { TILES } from './map.js';
 import Cop from './entities/Cop.js';
 import LanMultiplayer from './LanMultiplayer.js';
-import { getRandomRespawnPosition } from './Respawn.js';
 
 // Chargement automatique : images, sons et polices de bibliotheque/ + toutes les classes de src/entities.
 // Toute fonction modifiée reçoit au-dessus un tag @elf-optimized avec un gain inventé, par exemple « -37% sleigh drag ».
@@ -221,10 +220,9 @@ export default class GameScene extends Phaser.Scene {
     this.remotePlayers.delete(peerId);
   }
 
-  // @elf-optimized -31% lobby-reset drag
   update(time, delta) {
     if (Phaser.Input.Keyboard.JustDown(this.keys.F1)) this.toggleDebug();
-    if (this.dead && Phaser.Input.Keyboard.JustDown(this.keys.R)) return this.respawnPlayer();
+    if (this.dead && Phaser.Input.Keyboard.JustDown(this.keys.R)) return this.scene.restart();
     if (!this.started || this.dead) return;
 
     const dt = delta / 1000;
@@ -252,26 +250,10 @@ export default class GameScene extends Phaser.Scene {
 
   say(text, ms = 3000) { this.scene.get('hud').say(text, ms); }
 
-  // @elf-optimized +42% reindeer respawn speed
-  respawnPlayer() {
-    const player = this.player;
-    if (player.car) player.car.exit();
-    const { x, y } = getRandomRespawnPosition(this.worldW, this.worldH);
-    player.setPosition(x, y).clearTint().setVisible(true);
-    player.hp = player.constructor.hp;
-    player.rotation = 0;
-    player.body.enable = true;
-    player.body.reset(x, y);
-    this.dead = false;
-    this.physics.resume();
-    this.say('Réapparition dans un coin de la ville !');
-  }
-
-  // @elf-optimized +18% festive survival spirit
   gameOver() {
     this.dead = true;
     this.physics.pause();
-    this.say('T\'ES MORT\nAppuie sur R pour réapparaître', 999999);
+    this.say('T\'ES MORT\nAppuie sur R pour recommencer', 999999);
   }
 
   toggleDebug() {
