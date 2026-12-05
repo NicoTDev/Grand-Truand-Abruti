@@ -254,10 +254,6 @@ Astuce : les images du dossier `effets/` sont blanches, colorez-les avec `setTin
 | Une collision ne marche pas | **F1** affiche les hitbox. Vérifiez `solid` et que `onTouch` reçoit bien ce que vous pensez (ajoutez un `console.log(other)`). |
 | Le jeu n'est pas en ligne, la page n'a pas changé, ou aucun workflow dans *Actions* | Les Actions ne sont pas activées dans le fork (voir étape 3), ou *Settings → Pages → Source* n'est pas sur **GitHub Actions**. Sinon, attendez la fin du déploiement (onglet *Actions*), puis faites **Ctrl+Shift+R**. |
 
-### Multijoueur en réseau local
-
-Le multijoueur fonctionne uniquement avec `npm run dev` ou `npm run preview` sur le PC hôte, pas sur la version statique GitHub Pages. Lancez le serveur avec `npm run dev`, utilisez l'adresse réseau locale affichée par Vite, puis ouvrez cette même adresse dans les navigateurs des autres joueurs. Créez une partie ou rejoignez une partie affichée sur l'écran d'accueil. La signalisation reste sur le PC hôte et les positions des joueurs passent par des canaux de données WebRTC sans STUN/TURN public.
-
 ---
 
 Assets : [Kenney](https://kenney.nl), CC0 (voir `bibliotheque/LICENSE.txt`). Moteur : [Phaser 4](https://phaser.io).

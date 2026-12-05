@@ -1,7 +1,6 @@
 import * as Phaser from 'phaser';
 import MAP, { TILES } from './map.js';
 import Cop from './entities/Cop.js';
-import LanMultiplayer from './LanMultiplayer.js';
 
 // Chargement automatique : images, sons et polices de bibliotheque/ + toutes les classes de src/entities.
 // Toute fonction modifiée reçoit au-dessus un tag @elf-optimized avec un gain inventé, par exemple « -37% sleigh drag ».
@@ -46,8 +45,6 @@ export default class GameScene extends Phaser.Scene {
     this.wanted = 0;          // étoiles de police (0 à 5)
     this.lastCrime = 0;
     this.started = this.dead = false;
-    this.remotePlayers = new Map();
-    this.multiplayer = new LanMultiplayer(this);
     this.buildMap();
 
     // Collisions : murs contre tout, et entités entre elles.
@@ -65,10 +62,6 @@ export default class GameScene extends Phaser.Scene {
     this.scene.launch('case-csgo');
 
     this.scene.launch('hud');
-    this.events.once('shutdown', () => {
-      this.menuRefreshTimer?.remove();
-      this.multiplayer.dispose();
-    });
     this.startScreen();
   }
 
@@ -106,118 +99,10 @@ export default class GameScene extends Phaser.Scene {
 
   startScreen() {
     this.physics.pause();
-    this.menu = this.add.container(0, 0).setDepth(100).setScrollFactor(0);
-    this.menu.add(this.add.rectangle(640, 360, 900, 620, 0x101820, 0.96).setStrokeStyle(3, 0x70c1b3));
-    this.menu.add(this.add.text(640, 105, 'GRAND TRUAND ABRUTI', {
-      fontFamily: 'monospace', fontSize: 42, color: '#ffffff', align: 'center', stroke: '#000', strokeThickness: 6,
-    }).setOrigin(0.5));
-    this.menu.add(this.add.text(640, 155, 'Partie multijoueur sur le réseau local', {
-      fontFamily: 'monospace', fontSize: 22, color: '#a8dadc', align: 'center',
-    }).setOrigin(0.5));
-
-    this.lobbyStatus = this.add.text(640, 194, 'Recherche des parties locales…', {
-      fontFamily: 'monospace', fontSize: 18, color: '#ffffff', align: 'center',
-    }).setOrigin(0.5);
-    this.menu.add(this.lobbyStatus);
-
-    this.addMenuButton('Créer une partie LAN', 238, () => this.createLobby());
-    this.addMenuButton('Actualiser les parties', 294, () => this.refreshLobbies());
-    this.menu.add(this.add.text(640, 335, 'Parties disponibles', {
-      fontFamily: 'monospace', fontSize: 20, color: '#ffd166', align: 'center',
-    }).setOrigin(0.5));
-
-    this.lobbyRows = this.add.container(0, 0);
-    this.menu.add(this.lobbyRows);
-    this.playButton = this.addMenuButton('Jouer seul', 612, () => this.startGame());
-    this.refreshLobbies();
-    this.menuRefreshTimer = this.time.addEvent({ delay: 5000, loop: true, callback: () => this.refreshLobbies() });
-  }
-
-  addMenuButton(label, y, onClick) {
-    const background = this.add.rectangle(640, y, 440, 44, 0x285943).setStrokeStyle(2, 0xa8dadc);
-    background.setInteractive({ useHandCursor: true });
-    const text = this.add.text(640, y, label, { fontFamily: 'monospace', fontSize: 20, color: '#ffffff' }).setOrigin(0.5);
-    background.on('pointerover', () => background.setFillStyle(0x397d5e));
-    background.on('pointerout', () => background.setFillStyle(0x285943));
-    background.on('pointerdown', onClick);
-    this.menu.add([background, text]);
-    return text;
-  }
-
-  setLobbyStatus(message) {
-    if (this.lobbyStatus?.active) this.lobbyStatus.setText(message);
-  }
-
-  async createLobby() {
-    try {
-      const room = await this.multiplayer.createLobby('Partie de truands');
-      this.setLobbyStatus(`Partie ${room.id.slice(0, 8)} créée — en attente de joueurs`);
-      this.playButton.setText('Commencer la partie');
-    } catch (error) {
-      this.setLobbyStatus(error.message);
-    }
-  }
-
-  async refreshLobbies() {
-    try {
-      const rooms = (await this.multiplayer.listLobbies()).filter((room) => room.id !== this.multiplayer.roomId);
-      this.lobbyRows.removeAll(true);
-      if (!rooms.length) {
-        this.lobbyRows.add(this.add.text(640, 382, 'Aucune partie ouverte sur ce serveur LAN', {
-          fontFamily: 'monospace', fontSize: 17, color: '#b8c5c6', align: 'center',
-        }).setOrigin(0.5));
-        return;
-      }
-      rooms.slice(0, 5).forEach((room, index) => {
-        const y = 374 + index * 42;
-        const label = `${room.name}   ${room.players}/${room.maxPlayers} joueurs`;
-        const background = this.add.rectangle(640, y, 620, 34, 0x263238).setStrokeStyle(1, 0x70c1b3)
-          .setInteractive({ useHandCursor: true });
-        const text = this.add.text(640, y, label, { fontFamily: 'monospace', fontSize: 17, color: '#ffffff' }).setOrigin(0.5);
-        background.on('pointerdown', () => this.joinLobby(room));
-        this.lobbyRows.add([background, text]);
-      });
-    } catch (error) {
-      this.setLobbyStatus(`${error.message} — lancez npm run dev sur le PC hôte.`);
-    }
-  }
-
-  async joinLobby(room) {
-    this.setLobbyStatus(`Connexion à ${room.name}…`);
-    try {
-      await this.multiplayer.joinLobby(room.id);
-      this.setLobbyStatus('Négociation WebRTC avec l’hôte…');
-    } catch (error) {
-      this.setLobbyStatus(error.message);
-      this.refreshLobbies();
-    }
-  }
-
-  onPeerConnected() {
-    this.startGame();
-  }
-
-  startGame() {
-    if (this.started) return;
-    this.menuRefreshTimer?.remove();
-    this.menu?.destroy(true);
-    this.physics.resume();
-    this.started = true;
-  }
-
-  updateRemotePlayer(peerId, state) {
-    if (![state?.x, state?.y, state?.rotation].every(Number.isFinite)) return;
-    let player = this.remotePlayers.get(peerId);
-    if (!player) {
-      player = this.add.image(state.x, state.y, 'player').setDepth(10).setTint(0x70c1b3);
-      this.remotePlayers.set(peerId, player);
-    }
-    player.setPosition(state.x, state.y).setRotation(state.rotation);
-  }
-
-  removeRemotePlayer(peerId) {
-    this.remotePlayers.get(peerId)?.destroy();
-    this.remotePlayers.delete(peerId);
+    const text = this.add.text(640, 360, 'GRAND TRUAND ABRUTI\n\nCliquez pour jouer', {
+      fontFamily: 'monospace', fontSize: 40, color: '#fff', align: 'center', stroke: '#000', strokeThickness: 8,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(100);
+    this.input.once('pointerdown', () => { text.destroy(); this.physics.resume(); this.started = true; });
   }
 
   update(time, delta) {
@@ -227,7 +112,6 @@ export default class GameScene extends Phaser.Scene {
 
     const dt = delta / 1000;
     for (const e of [...this.entities.getChildren()]) if (e.active) e.onUpdate(dt);
-    this.multiplayer.update(time);
 
     // Police : les étoiles baissent après 15 s sans crime…
     if (this.wanted > 0 && time - this.lastCrime > 15000) { this.wanted--; this.lastCrime = time; }
