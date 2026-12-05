@@ -85,6 +85,7 @@ export default class Hud extends Phaser.Scene {
     // ---------- haut-gauche : aide ----------
     this.helpBox = this.add.graphics().setAlpha(0);
     this.help = text(this, 34, 30, '', 18, '#ffffff', PIX, 0).setAlpha(0);
+    this.questJournal = text(this, 22, 84, '', 15, '#ffe198', 'monospace', 4).setLineSpacing(5);
 
     // ---------- centre ----------
     this.message = text(this, W / 2, H - 92, '', 26, '#ffffff', PIX, 6).setOrigin(0.5).setAlign('center').setAlpha(0);
@@ -94,6 +95,54 @@ export default class Hud extends Phaser.Scene {
     this.deathFade = this.add.rectangle(W / 2, H / 2, W, H, 0x000000).setAlpha(0);
     this.deathText = text(this, W / 2, H / 2 - 20, 'T\'ES MORT', 96, '#c81e1e', BIG, 12).setOrigin(0.5).setAlpha(0);
     this.deathSub = text(this, W / 2, H / 2 + 60, 'Appuie sur R pour recommencer', 24, '#ffffff', PIX, 6).setOrigin(0.5).setAlpha(0);
+    this.dialogueTarget = null;
+    this.dialoguePanel = this.add.container(W / 2, H - 36).setDepth(20).setVisible(false);
+  }
+
+  openDialogue(target, dialogue, nodeId) {
+    const node = dialogue.nodes[nodeId];
+    if (!node) return this.closeDialogue();
+
+    const panel = this.dialoguePanel;
+    panel.removeAll(true);
+    this.dialogueTarget = target;
+    const background = this.add.rectangle(-392, 0, 784, 1, 0x101820, 0.98)
+      .setOrigin(0).setStrokeStyle(2, 0x70c1b3);
+    const speaker = text(this, -368, 16, dialogue.speaker, 21, '#70c1b3', PIX, 0);
+    const line = text(this, -368, 47, node.text, 24, '#ffffff', PIX, 0).setWordWrapWidth(736, true);
+    panel.add([background, speaker, line]);
+
+    let y = line.y + line.height + 16;
+    for (const choice of node.choices) {
+      const button = text(this, -368, y, choice.label, 20, '#ffffff', PIX, 0)
+        .setWordWrapWidth(712, true)
+        .setBackgroundColor('#253846')
+        .setPadding(12, 7)
+        .setInteractive({ useHandCursor: true });
+      button.on('pointerover', () => button.setBackgroundColor('#39576a'));
+      button.on('pointerout', () => button.setBackgroundColor('#253846'));
+      button.on('pointerup', () => {
+        if (this.game_.dead || !target.active || this.game_.player.distanceTo(target) >= 100) {
+          return this.closeDialogue();
+        }
+        if (choice.acceptQuest) target.acceptQuest();
+        if (choice.next) this.openDialogue(target, dialogue, choice.next);
+        else this.closeDialogue();
+      });
+      panel.add(button);
+      y += button.height + 8;
+    }
+    const hint = text(this, -368, y + 4, '[E] Fermer', 16, '#c4d0db', PIX, 0);
+    panel.add(hint);
+    const height = hint.y + hint.height + 18;
+    const scale = Math.min(1, (H - 72) / height);
+    background.setSize(784, height);
+    panel.setScale(scale).setY(H - 36 - height * scale).setVisible(true);
+  }
+
+  closeDialogue() {
+    this.dialogueTarget = null;
+    this.dialoguePanel.setVisible(false).removeAll(true);
   }
 
   // texture de vignette (bords rouges quand on prend des coups)
@@ -139,7 +188,7 @@ export default class Hud extends Phaser.Scene {
   update(time, delta) {
     const game = this.game_;
     const p = game.player;
-    if (!p) return;
+    if (!game.sys.isActive() || !p?.active) return;
     const dt = delta / 1000;
     const now = game.time.now;
 
@@ -160,6 +209,7 @@ export default class Hud extends Phaser.Scene {
     this.updateVehicle(p);
     this.updateHelp(game, p);
     this.updateDeath(game);
+    this.questJournal.setText(!game.dead && !this.dialogueTarget ? game.questCampaign?.journal() ?? '' : '');
   }
 
   // 1 seconde réelle = 1 minute de jeu, on commence à 22 h
@@ -270,6 +320,7 @@ export default class Hud extends Phaser.Scene {
       else if (e instanceof GunPickup) dot(e, 0xffffff, 2.5);
       else if (e instanceof Cash) dot(e, 0x3fd15a, 2);
     }
+    for (const marker of game.questCampaign?.markers() ?? []) square(marker, 0x70e5d1, 5, true);
 
     // le joueur : flèche blanche au centre, orientée comme lui (ou sa voiture)
     const rot = (p.car ?? p).rotation;
@@ -326,13 +377,13 @@ export default class Hud extends Phaser.Scene {
   // bulle d'aide en haut à gauche quand quelque chose est à portée de E
   updateHelp(game, p) {
     let msg = '';
-    if (p.car) msg = '';
-    else if (game.started && !game.dead) {
+    if (!p.car && !this.dialogueTarget && game.started && !game.dead) {
       const near = game.entities.getChildren()
         .filter((e) => e !== p && e.active && e.onInteract !== Entity.prototype.onInteract && p.distanceTo(e) < 90)
         .sort((a, b) => p.distanceTo(a) - p.distanceTo(b))[0];
       if (near instanceof PoliceCar) msg = 'Appuie sur [E] pour voler la voiture de police.\nAttention : +2 étoiles !';
       else if (near instanceof Car) msg = near.hp > 0 ? 'Appuie sur [E] pour voler la voiture.' : 'Cette voiture est une épave.';
+      else if (near?.questPrompt) msg = `[E] ${near.questPrompt}`;
       else if (near) msg = 'Appuie sur [E] pour parler.';
     }
     if (msg !== this.help.text) {
@@ -349,6 +400,7 @@ export default class Hud extends Phaser.Scene {
 
   updateDeath(game) {
     if (!game.dead || this.deadShown) return;
+    this.closeDialogue();
     this.deadShown = true;
     this.timer?.remove();
     this.message.setAlpha(0);

@@ -378,7 +378,7 @@ export default class InfiniteWorld {
   sweep() {
     const s = this.scene, p = s.player;
     for (const e of [...s.entities.getChildren()]) {
-      if (e === p || e === p.car || e.driver || !e.active) continue;
+      if (e === p || e === p.car || e.driver || e.questPersistent || !e.active) continue;
       if (e.worldChunk && this.chunks.has(e.worldChunk.key)) continue;
       if (Phaser.Math.Distance.Between(e.x, e.y, p.x, p.y) > FAR) e.destroy();
     }

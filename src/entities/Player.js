@@ -19,7 +19,18 @@ export default class Player extends Entity {
 
   onUpdate(dt) {
     const k = this.scene.keys;
-    if (Phaser.Input.Keyboard.JustDown(k.E)) this.interact();
+    const hud = this.scene.scene.get('hud');
+    const interactPressed = Phaser.Input.Keyboard.JustDown(k.E);
+    if (hud.dialogueTarget) {
+      if (interactPressed || !hud.dialogueTarget.active || this.distanceTo(hud.dialogueTarget) >= 100) {
+        hud.closeDialogue();
+      }
+      return this.stop();
+    }
+    if (interactPressed) {
+      this.interact();
+      if (hud.dialogueTarget) return this.stop();
+    }
     if (this.car) return this.setPosition(this.car.x, this.car.y);   // la voiture se conduit elle-même
 
     // Marcher
