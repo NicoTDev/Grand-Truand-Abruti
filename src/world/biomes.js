@@ -89,7 +89,6 @@ function parkingLot(api, r, opts = {}) {
       const y = top ? r.y0 + 0.5 : r.y1 + 0.5;
       const rot = top ? -PI / 2 : PI / 2;
       if (R.chance(opts.drivable ?? 0.3)) api.spawn(opts.police ? 'PoliceCar' : 'Car', x + 0.5, y, { rot, skin: opts.police ? null : 'random' });
-      else api.prop(x + 0.5, y, R.pick(R.chance(0.5) ? PARKED.small : PARKED.big), { rot, scale: 0.5, solid: true, depth: 9 });
     }
   }
   if (opts.paintShop) {
@@ -181,14 +180,11 @@ export const BIOMES = {
         const hw = Math.min(w(r) - 2, R.int(3, 5)), hh = Math.min(h(r) - 2, R.int(3, 4));
         const hx = R.int(r.x0 + 1, Math.max(r.x0 + 1, r.x1 - hw)), hy = r.y0 + 1;
         api.building(hx, hy, hx + hw - 1, hy + hh - 1, R.pick(['orange', 'green', 'brown', 'terracotta', 'orangeAlt']), { roofProps: R.int(0, 1) });
-        // allée de garage vers le bas du terrain, avec une petite voiture
+        // allée de garage vers le bas du terrain, parfois avec une voiture
         const dx = hx + Math.floor(hw / 2);
         if (hy + hh <= r.y1) {
           api.fill(dx, hy + hh, dx + 1, r.y1, GROUND.concrete, { kind: 'driveway' });
-          if (R.chance(0.6)) {
-            if (R.chance(0.4)) api.spawn('Car', dx + 1, r.y1 + 0.2, { rot: PI / 2, skin: 'random' });
-            else api.prop(dx + 1, r.y1 + 0.2, R.pick(PARKED.small), { rot: PI / 2, scale: 0.75, solid: true, depth: 9 });
-          }
+          if (R.chance(0.6) && R.chance(0.4)) api.spawn('Car', dx + 1, r.y1 + 0.2, { rot: PI / 2, skin: 'random' });
         }
         // jardin : buissons, arbre, parfois une piscine
         bushes(api, r, R.int(2, 5), b.tint);
@@ -219,7 +215,6 @@ export const BIOMES = {
         api.scatter(r, R.int(2, 5), (x, y) => (R.chance(0.5) ? crates(api, x, y, R.int(1, 4)) : barrels(api, x, y, R.int(2, 4))), 1);
         if (R.chance(0.5)) api.prop(cx(r), cy(r), 'tile_131', { scale: 2.2, depth: 9, solid: true });   // citerne
         api.scatter(r, R.int(1, 3), (x, y) => api.decal(x, y, R.chance(0.5) ? 'oil' : R.pick(DECOR.skids), { scale: R.range(0.3, 0.6), rot: R.range(0, 2 * PI), alpha: 0.7 }));
-        if (R.chance(0.6)) api.prop(r.x0 + 1.5, r.y1, R.pick(PARKED.big), { rot: R.pick([0, PI]), scale: 0.75, solid: true, depth: 9 });
         if (R.chance(0.25)) api.spawn('GunPickup', cx(r), cy(r) + 1, { skin: R.pick(GUN_SKINS) });
         people(api, r, R.int(0, 2), SKINS.workers);
       }
@@ -300,11 +295,10 @@ export const BIOMES = {
       api.scatter(all, R.int(3, 8), (x, y) => api.decal(x, y, R.pick([...DECOR.bones, ...DECOR.debris]), { scale: R.range(0.5, 0.9), rot: R.range(0, 2 * PI) }));
       api.scatter(all, R.int(1, 3), (x, y) => api.decal(x, y, R.pick(DECOR.tracks), { scale: R.range(0.6, 1), rot: R.range(0, 2 * PI), alpha: 0.5 }));
       api.scatter(all, R.int(2, 5), (x, y) => api.decal(x, y, R.pick(DECOR.bushes), { scale: R.range(0.4, 0.6), tint: 0xc8b070 }));
-      // épave calcinée et fûts abandonnés
+      // flaque d'huile et fûts abandonnés
       if (R.chance(0.6)) {
         const x = R.range(b.x0 + 2, b.x1 - 2), y = R.range(b.y0 + 2, b.y1 - 2);
         api.decal(x, y, 'oil', { scale: 0.9, alpha: 0.7 });
-        api.prop(x, y, R.pick(PARKED.big), { rot: R.range(0, 2 * PI), scale: 0.75, solid: true, depth: 9, tint: 0x5a4636 });
         barrels(api, x + 1.5, y + 1, R.int(1, 3));
       }
       if (R.chance(0.35)) api.spawn('GunPickup', R.range(b.x0 + 1, b.x1), R.range(b.y0 + 1, b.y1), { skin: R.pick(GUN_SKINS) });

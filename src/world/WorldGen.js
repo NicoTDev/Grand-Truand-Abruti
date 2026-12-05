@@ -301,8 +301,6 @@ export class BlockBuilder {
     };
     const car = (x, y, rot) => {
       if (R.chance(0.45)) this.spawn(R.chance(biome.policeRate ?? 0.08) ? 'PoliceCar' : 'Car', x, y, { rot, skin: R.chance(0.5) ? 'random' : null });
-      else this.prop(x, y, R.pick(R.chance(0.6) ? ['car_black_small_1', 'car_blue_small_2', 'car_green_small_3', 'car_red_small_4', 'car_yellow_small_5', 'car_red_small_1', 'car_blue_small_5'] : ['car_black_1', 'car_blue_3', 'car_green_2', 'car_red_5', 'car_yellow_4']),
-        { rot, solid: true, scale: 0.62, depth: 9 });
     };
     // circulation à droite : la voie collée au bloc roule dans le sens qui garde le bloc à droite
     if (roads.left) along(y0, y1, (y) => car(lanes.left + 0.5, y, -Math.PI / 2));
