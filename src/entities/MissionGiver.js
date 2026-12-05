@@ -1,5 +1,6 @@
 import Entity from '../Entity.js';
 import PoliceCar from './PoliceCar.js';
+import { policeCarQuestDialogue } from '../questDialogues.js';
 
 // Un PNJ qui donne une mission : lui ramener une voiture de police.
 // Une mission = un état (this.step) qu'on fait avancer dans onInteract et onUpdate.
@@ -15,15 +16,12 @@ export default class MissionGiver extends Entity {
     this.body.setImmovable(true);   // on ne peut pas le pousser
   }
 
-  onInteract(player) {
-    if (this.step === 0) {
-      this.scene.say('Le vieux : « Ramène-moi une voiture de police.\nJe te donne 500 $. »', 5000);
-      this.step = 1;
-    } else if (this.step === 1) {
-      this.scene.say('Le vieux : « Alors, cette voiture de police ? »');
-    } else {
-      this.scene.say('Le vieux : « Merci encore, petit. »');
-    }
+  onInteract() {
+    this.scene.scene.get('hud').openDialogue(this, policeCarQuestDialogue, policeCarQuestDialogue.startByStep[this.step]);
+  }
+
+  acceptQuest() {
+    if (this.step === 0) this.step = 1;
   }
 
   onUpdate(dt) {
