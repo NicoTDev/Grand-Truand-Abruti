@@ -80,7 +80,15 @@ export default class GameScene extends Phaser.Scene {
         tile = left && !left.wall ? left : TILES[','];
       }
       if (tile.wall) this.walls.create(x, y, tile.image).setDepth(-10).isWall = true;
-      else this.add.image(x, y, tile.image).setDepth(-10);
+      else {
+        const ground = this.add.image(x, y, tile.image).setDisplaySize(TILE, TILE).setDepth(-10);
+        if (tile.tint !== undefined) ground.setTint(tile.tint);
+      }
+      const decoration = TILES[ch]?.decoration;
+      if (decoration) {
+        const prop = this.add.image(x, y, decoration).setDepth(-9);
+        prop.setScale(Math.min(1, (TILE - 4) / Math.max(prop.width, prop.height)));
+      }
     }));
     if (!this.player) throw new Error('map.js : il faut un joueur (P) sur la carte !');
   }
