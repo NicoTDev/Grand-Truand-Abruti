@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import Entity from '../Entity.js';
-import Bullet from './Bullet.js';
+import Arsenal from '../weapons/Arsenal.js';
 
 // Le joueur : WASD pour marcher, souris pour viser, clic pour tirer, E pour interagir ou monter en voiture.
 export default class Player extends Entity {
@@ -15,6 +15,7 @@ export default class Player extends Entity {
   ammo = 30;
   car = null;         // la voiture que je conduis
   lastShot = 0;
+  arsenal = new Arsenal(this);   // armes : voir src/weapons/
 
   onUpdate(dt) {
     const k = this.scene.keys;
@@ -28,12 +29,7 @@ export default class Player extends Entity {
     // Viser et tirer
     const mouse = this.scene.input.activePointer.positionToCamera(this.scene.cameras.main);
     this.rotation = this.angleTo(mouse);
-    const now = this.scene.time.now;
-    if (this.scene.input.activePointer.isDown && this.ammo > 0 && now - this.lastShot > 200) {
-      this.lastShot = now;
-      this.ammo--;
-      new Bullet(this.scene, this.x, this.y, this.rotation, this);
-    }
+    this.arsenal.update();
   }
 
   interact() {
