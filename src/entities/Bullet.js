@@ -11,6 +11,7 @@ export default class Bullet extends Entity {
     this.owner = owner;
     this.moveAngle(angle);
     scene.sound.play('shoot', { volume: 0.3 });
+    if (owner.isPlayer) scene.multiplayer?.sendBullet(this.x, this.y, angle);
     scene.time.delayedCall(1000, () => this.destroy());   // disparaît après 1 s
   }
 
